@@ -1,0 +1,31 @@
+services:
+  # The React Frontend served by Nginx
+  client-agent-frontend:
+    build:
+      context: ./frontend
+    ports:
+      - "80:80" # Expose the frontend to the world on port 80
+    depends_on:
+      - client-agent-backend
+
+  # The Node.js Backend
+  client-agent-backend:
+    build:
+      context: ./backend
+    environment:
+      - NLQ_SAAS_API_URL=http://nlq-saas-backend:8000
+      - CLIENT_AGENT_PORT=4000
+    # depends_on:
+    #   - nlq-saas-backend
+
+  # The Python NLQ Engine Backend
+  # nlq-saas-backend:
+  #   build:
+  #     context: ../nlq_saas_project # Path to your Python project
+  #   ports:
+  #     - "8000:8000" # Only exposed within the Docker network, not publicly
+  #   # Add environment variables, volumes for DB, etc.
+
+networks:
+  default:
+    driver: bridge
