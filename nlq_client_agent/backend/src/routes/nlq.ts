@@ -1,11 +1,11 @@
-import { Router, Request, Response } from 'express';
+import { Router} from 'express';
 import nlqApiClient from '../services/nlqApiService';
 import { authMiddleware } from '../middleware/authMiddleware';
 
 const router = Router();
 
 // This route is protected by our own auth middleware
-router.post('/query', authMiddleware, async (req: Request, res: Response) => {
+router.post('/query', authMiddleware, async (req, res) => {
   try {
     // The user's request from the React frontend
     const { natural_language_query, provider_selected, model_selected } = req.body;

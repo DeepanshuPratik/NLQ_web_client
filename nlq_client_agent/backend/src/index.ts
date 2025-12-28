@@ -1,9 +1,9 @@
 import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
-import {authRoutes} from './routes/auth';
-import {nlqRoutes} from './routes/nlq';
-import {orgRoutes} from './routes/organization';
+import authRoutes from "./routes/auth";
+import nlqRoutes from "./routes/nlq";
+import orgRoutes from "./routes/organization";
 
 dotenv.config({ path: '../.env' }); // Load .env from the parent directory
 
