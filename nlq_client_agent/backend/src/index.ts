@@ -1,24 +1,99 @@
-import express from 'express';
-import cors from 'cors';
-import dotenv from 'dotenv';
-import authRoutes from "./routes/auth";
-import nlqRoutes from "./routes/nlq";
-import orgRoutes from "./routes/organization";
+import Koa from 'koa';
+import bodyParser from 'koa-bodyparser';
+import cors from '@koa/cors';
+import { config, validateConfig } from './config';
 
-dotenv.config({ path: '../.env' }); // Load .env from the parent directory
+import authRoutes from './routes/auth';
+import nlqRoutes from './routes/nlq';
+import orgRoutes from './routes/organization';
 
-const app = express();
-app.use(cors());
-app.use(express.json());
+// Validate configuration before starting server
+try {
+  validateConfig();
+  console.log('✓ Configuration validation passed');
+} catch (error: any) {
+  console.error('✗ Configuration validation failed:', error.message);
+  process.exit(1);
+}
 
-// Public routes
-app.use('/api/auth', authRoutes);
+const app = new Koa();
 
-// Protected routes
-app.use('/api/nlq', nlqRoutes);
-app.use('/api/organization', orgRoutes);
-
-const PORT = process.env.CLIENT_AGENT_PORT || 4000;
-app.listen(PORT, () => {
-  console.log(`Client Agent Backend is running on port ${PORT}`);
+// Error handling middleware
+app.on('error', (err, ctx) => {
+  console.error('Server error:', err);
+  if (ctx) {
+    ctx.status = err.status || 500;
+    ctx.body = {
+      message: 'Internal server error',
+      status_code: ctx.status,
+      timestamp: new Date().toISOString()
+    };
+  }
 });
+
+// CORS configuration
+app.use(cors({
+  origin: process.env.ALLOWED_ORIGINS?.split(',') || ['http://localhost:3000'],
+  credentials: true,
+  allowMethods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+  allowHeaders: ['Content-Type', 'Authorization', 'X-Requested-With']
+}));
+
+// Body parser with limits
+app.use(bodyParser({
+  enableTypes: ['json', 'form'],
+  jsonLimit: '10mb',
+  formLimit: '10mb',
+  textLimit: '10mb'
+}));
+
+// Request logging middleware
+app.use(async (ctx, next) => {
+  const start = Date.now();
+  await next();
+  const ms = Date.now() - start;
+  
+  console.log(`${ctx.method} ${ctx.url} - ${ctx.status} - ${ms}ms`);
+});
+
+// Routes
+app.use(authRoutes.routes()).use(authRoutes.allowedMethods());
+app.use(nlqRoutes.routes()).use(nlqRoutes.allowedMethods());
+app.use(orgRoutes.routes()).use(orgRoutes.allowedMethods());
+
+// 404 handler
+app.use(async (ctx) => {
+  ctx.status = 404;
+  ctx.body = {
+    message: 'Endpoint not found',
+    status_code: 404,
+    timestamp: new Date().toISOString()
+  };
+});
+
+// Start server
+const server = app.listen(config.port, () => {
+  console.log(`🚀 NLQ Client Agent server running on port ${config.port}`);
+  console.log(`📊 Environment: ${config.nodeEnv}`);
+  console.log(`🔗 Backend API: ${config.nlqSaasApiUrl}`);
+  console.log(`📝 Log level: ${config.logLevel}`);
+});
+
+// Graceful shutdown
+process.on('SIGTERM', () => {
+  console.log('SIGTERM received, shutting down gracefully');
+  server.close(() => {
+    console.log('Server closed');
+    process.exit(0);
+  });
+});
+
+process.on('SIGINT', () => {
+  console.log('SIGINT received, shutting down gracefully');
+  server.close(() => {
+    console.log('Server closed');
+    process.exit(0);
+  });
+});
+
+export default app;

@@ -1,0 +1,276 @@
+openapi: 3.0.3
+info:
+  title: NLQ Client Agent API
+  description: Client-side API gateway for Natural Language Query processing service
+  version: 1.0.0
+  contact:
+    name: NLQ Team
+    email: support@nlq.com
+servers:
+  - url: http://localhost:4000
+    description: Development server
+  - url: https://api.nlq.com
+    description: Production server
+
+paths:
+  /api/v1/auth/login:
+    post:
+      tags:
+        - Authentication
+      summary: User login
+      description: Authenticate user and return JWT token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - email
+                - password
+              properties:
+                email:
+                  type: string
+                  format: email
+                  example: user@example.com
+                password:
+                  type: string
+                  format: password
+                  example: password123
+      responses:
+        '200':
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  token:
+                    type: string
+                    description: JWT access token
+                  user:
+                    $ref: '#/components/schemas/User'
+        '401':
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/v1/nlq/query:
+    post:
+      tags:
+        - NLQ
+      summary: Process natural language query
+      description: Convert natural language query to SQL using AI
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NLQClientRequest'
+      responses:
+        '200':
+          description: Query processed successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NLQClientResponse'
+        '400':
+          description: Bad request - invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized - invalid token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden - organization access missing
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '408':
+          description: Request timeout
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '502':
+          description: Bad gateway - backend service unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/v1/nlq/health:
+    get:
+      tags:
+        - Health
+      summary: Health check
+      description: Check the health of the client agent and backend service
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+        '503':
+          description: Service unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/v1/nlq/analytics:
+    get:
+      tags:
+        - Analytics
+      summary: Query analytics
+      description: Get query analytics and metrics (placeholder)
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Analytics data
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  organization_id:
+                    type: string
+                  timestamp:
+                    type: string
+                    format: date-time
+
+components:
+  schemas:
+    User:
+      type: object
+      properties:
+        userId:
+          type: string
+          description: Unique user identifier
+        email:
+          type: string
+          format: email
+          description: User email address
+        role:
+          type: string
+          description: User role (user, admin)
+        organizationId:
+          type: string
+          description: Organization identifier
+
+    NLQClientRequest:
+      type: object
+      required:
+        - natural_language_query
+        - provider_selected
+        - model_selected
+      properties:
+        natural_language_query:
+          type: string
+          description: Natural language query to convert to SQL
+          minLength: 1
+          maxLength: 2000
+          example: "Show me all users who registered in the last month"
+        provider_selected:
+          type: string
+          description: AI provider to use
+          example: "openai"
+        model_selected:
+          type: string
+          description: AI model to use
+          example: "gpt-4"
+
+    NLQClientResponse:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [success, error]
+          description: Processing status
+        query:
+          type: string
+          description: Generated SQL query
+          example: "SELECT * FROM users WHERE created_at >= NOW() - INTERVAL '30 days'"
+        tokens_used:
+          type: integer
+          description: Total tokens used in processing
+          example: 150
+        error_message:
+          type: string
+          description: Error message if status is error
+        metadata:
+          type: object
+          properties:
+            timestamp:
+              type: string
+              format: date-time
+            organization_id:
+              type: string
+            provider_used:
+              type: string
+            model_used:
+              type: string
+
+    ErrorResponse:
+      type: object
+      properties:
+        message:
+          type: string
+          description: Error message
+        status_code:
+          type: integer
+          description: HTTP status code
+        details:
+          type: object
+          description: Additional error details
+
+    HealthResponse:
+      type: object
+      properties:
+        status:
+          type: string
+          example: "healthy"
+        timestamp:
+          type: string
+          format: date-time
+        backend:
+          type: object
+          description: Backend service health status
+
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+tags:
+  - name: Authentication
+    description: User authentication endpoints
+  - name: NLQ
+    description: Natural Language Query processing
+  - name: Health
+    description: Service health checks
+  - name: Analytics
+    description: Query analytics and metrics

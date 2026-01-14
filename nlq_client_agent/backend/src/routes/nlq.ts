@@ -1,31 +1,44 @@
-import { Router} from 'express';
+import Router from 'koa-router';
+import { Context } from 'koa';
 import nlqApiClient from '../services/nlqApiService';
 import { authMiddleware } from '../middleware/authMiddleware';
 
-const router = Router();
+const router = new Router();
 
-// This route is protected by our own auth middleware
-router.post('/query', authMiddleware, async (req, res) => {
+// Protected route
+router.post('/query', authMiddleware, async (ctx: Context) => {
   try {
-    // The user's request from the React frontend
-    const { natural_language_query, provider_selected, model_selected } = req.body;
-    
-    // The user's identity comes from the JWT they provided to THIS backend
-    const organization_id = req.user.organizationId; // Assuming authMiddleware adds this
+    const {
+      natural_language_query,
+      provider_selected,
+      model_selected,
+    } = ctx.request.body as {
+      natural_language_query: string;
+      provider_selected: string;
+      model_selected: string;
+    };
 
-    // Make the secure, server-to-server call to the Python backend
+    // User identity injected by authMiddleware
+    const { organizationId } = ctx.state.user;
+    if (!organizationId) {
+      ctx.status = 403;
+      ctx.body = { message: 'Organization access missing.' };
+      return;
+    }
+    // Server-to-server call to Python backend
     const response = await nlqApiClient.post('/api/v1/nlq/query', {
       natural_language_query,
       provider_selected,
       model_selected,
-      organization_id, // Pass the org ID from the authenticated session
+      organization_id: organizationId,
     });
 
-    // Send the Python backend's response back to the React frontend
-    res.json(response.data);
+    ctx.body = response.data;
+    ctx.status = 200;
   } catch (error: any) {
-    // Forward the error from the Python API
-    res.status(error.response?.status || 500).json(error.response?.data || { message: 'An internal error occurred' });
+    ctx.status = error.response?.status || 500;
+    ctx.body =
+      error.response?.data || { message: 'An internal error occurred' };
   }
 });
 
