@@ -80,3 +80,12 @@ export interface AuthenticatedUser {
 export interface AuthenticatedContext {
   user: AuthenticatedUser;
 }
+
+export interface SaveQueryRequest {
+  name?: string;
+  description?: string;
+  naturalLanguageQuery?: string;
+  generatedSQL?: string;
+  isPublic?: boolean;
+  tags?: string[];
+}

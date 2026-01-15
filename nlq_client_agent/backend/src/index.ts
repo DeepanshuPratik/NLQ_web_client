@@ -6,6 +6,10 @@ import { config, validateConfig } from './config';
 import authRoutes from './routes/auth';
 import nlqRoutes from './routes/nlq';
 import orgRoutes from './routes/organization';
+import schemaRoutes from './routes/schema';
+import mockAuthRoutes from './mocks/authRoutes';
+import mockUserRoutes from './mocks/userRoutes';
+import mockQueryRoutes from './mocks/queryRoutes';
 
 // Validate configuration before starting server
 try {
@@ -32,8 +36,18 @@ app.on('error', (err, ctx) => {
 });
 
 // CORS configuration
+const allowedOrigins = process.env.ALLOWED_ORIGINS
+  ? process.env.ALLOWED_ORIGINS.split(',').map(o => o.trim())
+  : ['http://localhost:3000'];
+
 app.use(cors({
-  origin: process.env.ALLOWED_ORIGINS?.split(',') || ['http://localhost:3000'],
+  origin: (ctx) => {
+      const requestOrigin = ctx.request.header.origin;
+      if (requestOrigin && allowedOrigins.includes(requestOrigin)) {
+        return requestOrigin; 
+      }
+      return ''; 
+  },
   credentials: true,
   allowMethods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
   allowHeaders: ['Content-Type', 'Authorization', 'X-Requested-With']
@@ -59,7 +73,17 @@ app.use(async (ctx, next) => {
 // Routes
 app.use(authRoutes.routes()).use(authRoutes.allowedMethods());
 app.use(nlqRoutes.routes()).use(nlqRoutes.allowedMethods());
-app.use(orgRoutes.routes()).use(orgRoutes.allowedMethods());
+// app.use(orgRoutes.routes()).use(orgRoutes.allowedMethods());
+app.use(schemaRoutes.routes()).use(schemaRoutes.allowedMethods());
+
+// Mock routes (for development)
+const useMockEndpoints = process.env.USE_MOCK_ENDPOINTS === 'true';
+if (useMockEndpoints) {
+  console.log('🔧 Using mock endpoints for development');
+  app.use(mockAuthRoutes.routes()).use(mockAuthRoutes.allowedMethods());
+  app.use(mockUserRoutes.routes()).use(mockUserRoutes.allowedMethods());
+  app.use(mockQueryRoutes.routes()).use(mockQueryRoutes.allowedMethods());
+}
 
 // 404 handler
 app.use(async (ctx) => {

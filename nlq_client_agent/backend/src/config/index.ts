@@ -11,6 +11,12 @@ interface ServiceConfig {
   timeout: number;
   maxRetries: number;
   baseRetryDelay: number;
+  // Database configuration
+  defaultDbConnectionTimeout: number;
+  defaultDbMaxConnections: number;
+  enableSchemaCaching: boolean;
+  schemaCacheTimeout: number;
+  useMockEndpoints: boolean;
 }
 
 export const config: ServiceConfig = {
@@ -22,6 +28,13 @@ export const config: ServiceConfig = {
   timeout: parseInt(process.env.REQUEST_TIMEOUT || '30000', 10),
   maxRetries: parseInt(process.env.MAX_RETRIES || '3', 10),
   baseRetryDelay: parseInt(process.env.BASE_RETRY_DELAY || '1000', 10),
+  // Database configuration
+  defaultDbConnectionTimeout: parseInt(process.env.DEFAULT_DB_CONNECTION_TIMEOUT || '30000', 10),
+  defaultDbMaxConnections: parseInt(process.env.DEFAULT_DB_MAX_CONNECTIONS || '10', 10),
+  enableSchemaCaching: process.env.ENABLE_SCHEMA_CACHING === 'true',
+  schemaCacheTimeout: parseInt(process.env.SCHEMA_CACHE_TIMEOUT || '3600', 10), // 1 hour
+  // Mock endpoints
+  useMockEndpoints: process.env.USE_MOCK_ENDPOINTS === 'true',
 };
 
 // Validation

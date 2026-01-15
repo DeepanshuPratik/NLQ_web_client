@@ -9,17 +9,26 @@ The NLQ Client Agent acts as a secure gateway between client applications and th
 ## Architecture
 
 ```
-Client Application → NLQ Client Agent (Node.js) → NLQ SaaS (Python/FastAPI)
-                     (Port 4000)                   (Port 8000)
-                     JWT Auth                      Multi-Agent AI Processing
-                     Request Validation            LLM Integration
-                     Error Handling                SQL Generation
-                     Retry Logic                   Query Validation
+Client Application → NLQ Client Agent (Node.js) ←→ Client Database
+                     (Port 4000)                   (Local Connection)
+                     JWT Auth                      Schema Extraction
+                     Request Validation            Query Execution
+                     Error Handling                Direct DB Access
+                     Retry Logic                   SQL Validation
+                       ↓
+                     NLQ SaaS (Python/FastAPI)
+                     (Port 8000)
+                     Multi-Agent AI Processing
+                     LLM Integration
+                     SQL Generation
+                     Query Validation
 ```
 
 ## Features
 
 - **🔐 JWT Authentication**: Secure token-based authentication
+- **🗄️ Database Support**: Connect to PostgreSQL, MySQL, SQL Server
+- **📊 Schema Extraction**: Extract database schemas locally without data exposure
 - **📝 Type Safety**: Full TypeScript support with comprehensive type definitions
 - **🔄 Retry Logic**: Exponential backoff for network resilience
 - **⚡ Request Validation**: Input sanitization and validation
@@ -27,11 +36,19 @@ Client Application → NLQ Client Agent (Node.js) → NLQ SaaS (Python/FastAPI)
 - **🏥 Health Checks**: Service health monitoring
 - **📝 OpenAPI Spec**: Complete API documentation
 - **🔧 Configuration**: Environment-based configuration management
+- **🔒 Data Privacy**: Schema-only sharing keeps your data on-premise
 
 ## API Endpoints
 
 ### Authentication
 - `POST /api/v1/auth/login` - User authentication
+
+### Database Schema Management
+- `POST /api/v1/schema/test` - Test database connection
+- `POST /api/v1/schema/extract` - Extract database schema
+- `GET /api/v1/schema/types` - Get supported database types
+- `GET /api/v1/schema/options` - Get schema extraction options
+- `POST /api/v1/schema/validate-config` - Validate database configuration
 
 ### NLQ Processing
 - `POST /api/v1/nlq/query` - Process natural language query
@@ -75,6 +92,12 @@ BASE_RETRY_DELAY=1000
 
 # CORS
 ALLOWED_ORIGINS=http://localhost:3000,http://localhost:8080
+
+# Database Configuration (optional defaults)
+DEFAULT_DB_CONNECTION_TIMEOUT=30000
+DEFAULT_DB_MAX_CONNECTIONS=10
+ENABLE_SCHEMA_CACHING=true
+SCHEMA_CACHE_TIMEOUT=3600
 ```
 
 ### Development
@@ -91,6 +114,49 @@ npm start
 ```
 
 ## API Usage Examples
+
+### Test Database Connection
+```bash
+curl -X POST http://localhost:4000/api/v1/schema/test \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer YOUR_JWT_TOKEN" \
+  -d '{
+    "type": "postgresql",
+    "host": "localhost",
+    "port": 5432,
+    "database": "mydb",
+    "username": "user",
+    "password": "password"
+  }'
+```
+
+### Extract Database Schema
+```bash
+curl -X POST http://localhost:4000/api/v1/schema/extract \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer YOUR_JWT_TOKEN" \
+  -d '{
+    "databaseConfig": {
+      "type": "postgresql",
+      "host": "localhost",
+      "port": 5432,
+      "database": "mydb",
+      "username": "user",
+      "password": "password"
+    },
+    "options": {
+      "includeRowCount": false,
+      "includeViews": true,
+      "excludeSchemas": ["information_schema", "pg_catalog"]
+    }
+  }'
+```
+
+### Get Supported Database Types
+```bash
+curl -X GET http://localhost:4000/api/v1/schema/types \
+  -H "Authorization: Bearer YOUR_JWT_TOKEN"
+```
 
 ### Login
 ```bash
