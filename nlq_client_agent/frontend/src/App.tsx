@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { GoogleOAuthProvider } from '@react-oauth/google';
 import { AuthProvider } from './contexts/AuthContext';
 import { ConfigProvider } from './contexts/ConfigContext';
 import Login from './components/Login';
@@ -61,11 +62,13 @@ function App() {
 
   if (!isAuthenticated) {
     return (
-      <ConfigProvider>
-        <AuthProvider useMockEndpoints={config.useMockEndpoints} bypassGoogleAuth={config.bypassGoogleAuth}>
-          <Login onLoginSuccess={handleLoginSuccess} />
-        </AuthProvider>
-      </ConfigProvider>
+      <GoogleOAuthProvider clientId={config.googleClientId}>
+        <ConfigProvider>
+          <AuthProvider useMockEndpoints={config.useMockEndpoints} bypassGoogleAuth={config.bypassGoogleAuth}>
+            <Login onLoginSuccess={handleLoginSuccess} />
+          </AuthProvider>
+        </ConfigProvider>
+      </GoogleOAuthProvider>
     );
   }
 
@@ -81,14 +84,16 @@ function App() {
   }
 
   return (
-    <ConfigProvider>
-      <AuthProvider useMockEndpoints={config.useMockEndpoints} bypassGoogleAuth={config.bypassGoogleAuth}>
-        <Dashboard 
-          organization={userProfile.organization} 
-          permissions={userProfile.permissions} 
-        />
-      </AuthProvider>
-    </ConfigProvider>
+    <GoogleOAuthProvider clientId={config.googleClientId}>
+      <ConfigProvider>
+        <AuthProvider useMockEndpoints={config.useMockEndpoints} bypassGoogleAuth={config.bypassGoogleAuth}>
+          <Dashboard 
+            organization={userProfile.organization} 
+            permissions={userProfile.permissions} 
+          />
+        </AuthProvider>
+      </ConfigProvider>
+    </GoogleOAuthProvider>
   );
 }
 

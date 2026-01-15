@@ -1,6 +1,5 @@
-import React, { useState } from "react";
-import { GoogleLogin } from "@react-oauth/google";
-import { CredentialResponse } from "@react-oauth/google";
+import React from 'react';
+import { useGoogleLogin } from '@react-oauth/google';
 import { useAuth } from "../contexts/AuthContext";
 import { useConfig } from "../contexts/ConfigContext";
 import ApiService from "../services/api";
@@ -12,36 +11,33 @@ interface LoginProps {
 const Login: React.FC<LoginProps> = ({ onLoginSuccess }) => {
   const { login } = useAuth();
   const { config } = useConfig();
-  const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
   
   const apiService = new ApiService(config.useMockEndpoints);
 
-  const handleGoogleSuccess = async (credentialResponse: CredentialResponse) => {
-    if (!credentialResponse.credential) {
-      setError("Google did not return a credential");
-      return;
-    }
+  const signIn = useGoogleLogin({
+    onSuccess: async (tokenResponse) => {
+      setIsLoading(true);
+      setError(null);
 
-    setIsLoading(true);
-    setError(null);
-
-    try {
-      const result = await apiService.loginWithGoogle(credentialResponse.credential);
-      login(result.token, result.user);
-      onLoginSuccess();
-    } catch (err) {
-      setError("Failed to login with Google. Please try again.");
-      console.error("Login error:", err);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const handleGoogleFailure = (error: any) => {
-    setError("Google login failed. Please try again.");
-    console.error("Google login error:", error);
-  };
+      try {
+        const result = await apiService.loginWithGoogle(tokenResponse.access_token);
+        login(result.token, result.user);
+        onLoginSuccess();
+      } catch (err) {
+        setError("Failed to login with Google. Please try again.");
+        console.error("Login error:", err);
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    onError: () => {
+      setError("Google login failed. Please try again.");
+      console.error("Google login error");
+    },
+    flow: 'implicit', // Use implicit flow for easier setup
+  });
 
   const handleBypassLogin = async () => {
     setIsLoading(true);
@@ -95,15 +91,13 @@ const Login: React.FC<LoginProps> = ({ onLoginSuccess }) => {
 
           <div className="space-y-4">
             {!config.bypassGoogleAuth ? (
-              <GoogleLogin
-                clientId={config.googleClientId || ''}
-                buttonText="Sign in with Google"
-                onSuccess={handleGoogleSuccess}
-                onFailure={handleGoogleFailure}
-                cookiePolicy={'single_host_origin'}
+              <button
+                onClick={() => signIn()}
                 disabled={isLoading}
                 className="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50"
-              />
+              >
+                {isLoading ? 'Signing in...' : 'Sign in with Google'}
+              </button>
             ) : (
               <div className="space-y-2">
                 <button
@@ -111,9 +105,7 @@ const Login: React.FC<LoginProps> = ({ onLoginSuccess }) => {
                   disabled={isLoading}
                   className="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50"
                 >
-                  {isLoading
-                    ? "Signing in..."
-                    : "Bypass Login (Developer Mode)"}
+                  {isLoading ? 'Signing in...' : 'Bypass Login (Developer Mode)'}
                 </button>
                 <div className="text-xs text-center text-gray-500">
                   Developer Mode: Simulating login as John Doe (Developer)
@@ -138,13 +130,9 @@ const Login: React.FC<LoginProps> = ({ onLoginSuccess }) => {
                     </svg>
                   </div>
                   <div className="ml-3">
-                    <h3 className="text-sm font-medium text-yellow-800">
-                      Development Mode
-                    </h3>
+                    <h3 className="text-sm font-medium text-yellow-800">Development Mode</h3>
                     <div className="mt-2 text-sm text-yellow-700">
-                      <p>
-                        Using mock endpoints for development. Data is simulated.
-                      </p>
+                      <p>Using mock endpoints for development. Data is simulated.</p>
                     </div>
                   </div>
                 </div>
