@@ -8,12 +8,10 @@ interface LoginProps {
   onLoginSuccess: () => void;
 }
 
-const Login: React.FC<LoginProps> = ({ onLoginSuccess }) => {
+// Separate component for Google OAuth functionality
+const GoogleSignInButton: React.FC<{ onLoginSuccess: () => void; setIsLoading: (loading: boolean) => void; setError: (error: string | null) => void }> = ({ onLoginSuccess, setIsLoading, setError }) => {
   const { login } = useAuth();
   const { config } = useConfig();
-  const [isLoading, setIsLoading] = React.useState(false);
-  const [error, setError] = React.useState<string | null>(null);
-  
   const apiService = new ApiService(config.useMockEndpoints);
 
   const signIn = useGoogleLogin({
@@ -38,6 +36,24 @@ const Login: React.FC<LoginProps> = ({ onLoginSuccess }) => {
     },
     flow: 'implicit', // Use implicit flow for easier setup
   });
+
+  return (
+    <button
+      onClick={() => signIn()}
+      className="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+    >
+      Sign in with Google
+    </button>
+  );
+};
+
+const Login: React.FC<LoginProps> = ({ onLoginSuccess }) => {
+  const { login } = useAuth();
+  const { config } = useConfig();
+  const [isLoading, setIsLoading] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
+  
+  const apiService = new ApiService(config.useMockEndpoints);
 
   const handleBypassLogin = async () => {
     setIsLoading(true);
@@ -91,13 +107,18 @@ const Login: React.FC<LoginProps> = ({ onLoginSuccess }) => {
 
           <div className="space-y-4">
             {!config.bypassGoogleAuth ? (
-              <button
-                onClick={() => signIn()}
-                disabled={isLoading}
-                className="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50"
-              >
-                {isLoading ? 'Signing in...' : 'Sign in with Google'}
-              </button>
+              <div>
+                {isLoading ? (
+                  <button
+                    disabled
+                    className="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50"
+                  >
+                    Signing in...
+                  </button>
+                ) : (
+                  <GoogleSignInButton onLoginSuccess={onLoginSuccess} setIsLoading={setIsLoading} setError={setError} />
+                )}
+              </div>
             ) : (
               <div className="space-y-2">
                 <button

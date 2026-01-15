@@ -61,13 +61,21 @@ function App() {
   }
 
   if (!isAuthenticated) {
+    const loginContent = (
+      <ConfigProvider>
+        <AuthProvider useMockEndpoints={config.useMockEndpoints} bypassGoogleAuth={config.bypassGoogleAuth}>
+          <Login onLoginSuccess={handleLoginSuccess} />
+        </AuthProvider>
+      </ConfigProvider>
+    );
+
+    if (config.bypassGoogleAuth) {
+      return loginContent;
+    }
+
     return (
       <GoogleOAuthProvider clientId={config.googleClientId}>
-        <ConfigProvider>
-          <AuthProvider useMockEndpoints={config.useMockEndpoints} bypassGoogleAuth={config.bypassGoogleAuth}>
-            <Login onLoginSuccess={handleLoginSuccess} />
-          </AuthProvider>
-        </ConfigProvider>
+        {loginContent}
       </GoogleOAuthProvider>
     );
   }
@@ -83,16 +91,24 @@ function App() {
     );
   }
 
+  const dashboardContent = (
+    <ConfigProvider>
+      <AuthProvider useMockEndpoints={config.useMockEndpoints} bypassGoogleAuth={config.bypassGoogleAuth}>
+        <Dashboard 
+          organization={userProfile.organization} 
+          permissions={userProfile.permissions} 
+        />
+      </AuthProvider>
+    </ConfigProvider>
+  );
+
+  if (config.bypassGoogleAuth) {
+    return dashboardContent;
+  }
+
   return (
     <GoogleOAuthProvider clientId={config.googleClientId}>
-      <ConfigProvider>
-        <AuthProvider useMockEndpoints={config.useMockEndpoints} bypassGoogleAuth={config.bypassGoogleAuth}>
-          <Dashboard 
-            organization={userProfile.organization} 
-            permissions={userProfile.permissions} 
-          />
-        </AuthProvider>
-      </ConfigProvider>
+      {dashboardContent}
     </GoogleOAuthProvider>
   );
 }
