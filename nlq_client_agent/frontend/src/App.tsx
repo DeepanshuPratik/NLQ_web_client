@@ -1,52 +1,46 @@
 import React, { useState, useEffect } from 'react';
 import { GoogleOAuthProvider } from '@react-oauth/google';
-import { AuthProvider } from './contexts/AuthContext';
+import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { ConfigProvider } from './contexts/ConfigContext';
 import Login from './components/Login';
 import Dashboard from './components/Dashboard';
 import ApiService from './services/api';
 import { User, Organization, Permission } from './types';
 
-function App() {
-  const config = {
-    useMockEndpoints: process.env.REACT_APP_USE_MOCK_ENDPOINTS === 'true',
-    bypassGoogleAuth: process.env.REACT_APP_BYPASS_GOOGLE_AUTH === 'true',
-    apiBaseUrl: process.env.REACT_APP_API_BASE_URL || 'http://localhost:4000',
-    googleClientId: process.env.REACT_APP_GOOGLE_CLIENT_ID || ''
-  };
-
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
+const AppContent: React.FC<{ config: any }> = ({ config }) => {
+  const { user, isAuthenticated, token } = useAuth();
   const [userProfile, setUserProfile] = useState<{ user: User; organization: Organization; permissions: Permission[]} | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    const checkAuth = async () => {
-      const token = localStorage.getItem('nlq_token');
-      
-      if (token && !config.bypassGoogleAuth) {
+    if (isAuthenticated && user) {
+      // User is authenticated, get their profile
+      const getProfile = async () => {
         try {
           const apiService = new ApiService(config.useMockEndpoints);
-          apiService.setToken(token);
+          if (token) {
+            apiService.setToken(token);
+          }
           const profile = await apiService.getUserProfile();
           setUserProfile(profile);
-          setIsAuthenticated(true);
         } catch (error) {
-          localStorage.removeItem('nlq_token');
+          console.error('Failed to load user profile:', error);
+        } finally {
+          setIsLoading(false);
         }
-      }
-      
-      setIsLoading(false);
-    };
+      };
 
-    checkAuth();
-  }, [config.bypassGoogleAuth, config.useMockEndpoints]);
+      getProfile();
+    } else {
+      setIsLoading(false);
+    }
+  }, [isAuthenticated, user, token, config.useMockEndpoints]);
 
   const handleLoginSuccess = async () => {
     try {
       const apiService = new ApiService(config.useMockEndpoints);
       const profile = await apiService.getUserProfile();
       setUserProfile(profile);
-      setIsAuthenticated(true);
     } catch (error) {
       console.error('Failed to load user profile:', error);
     }
@@ -63,9 +57,7 @@ function App() {
   if (!isAuthenticated) {
     const loginContent = (
       <ConfigProvider>
-        <AuthProvider useMockEndpoints={config.useMockEndpoints} bypassGoogleAuth={config.bypassGoogleAuth}>
-          <Login onLoginSuccess={handleLoginSuccess} />
-        </AuthProvider>
+        <Login onLoginSuccess={handleLoginSuccess} />
       </ConfigProvider>
     );
 
@@ -93,12 +85,10 @@ function App() {
 
   const dashboardContent = (
     <ConfigProvider>
-      <AuthProvider useMockEndpoints={config.useMockEndpoints} bypassGoogleAuth={config.bypassGoogleAuth}>
-        <Dashboard 
-          organization={userProfile.organization} 
-          permissions={userProfile.permissions} 
-        />
-      </AuthProvider>
+      <Dashboard 
+        organization={userProfile.organization} 
+        permissions={userProfile.permissions} 
+      />
     </ConfigProvider>
   );
 
@@ -110,6 +100,21 @@ function App() {
     <GoogleOAuthProvider clientId={config.googleClientId}>
       {dashboardContent}
     </GoogleOAuthProvider>
+  );
+};
+
+function App() {
+  const config = {
+    useMockEndpoints: process.env.REACT_APP_USE_MOCK_ENDPOINTS === 'true',
+    bypassGoogleAuth: process.env.REACT_APP_BYPASS_GOOGLE_AUTH === 'true',
+    apiBaseUrl: process.env.REACT_APP_API_BASE_URL || 'http://localhost:4000',
+    googleClientId: process.env.REACT_APP_GOOGLE_CLIENT_ID || ''
+  };
+
+  return (
+    <AuthProvider useMockEndpoints={config.useMockEndpoints} bypassGoogleAuth={config.bypassGoogleAuth}>
+      <AppContent config={config} />
+    </AuthProvider>
   );
 }
 

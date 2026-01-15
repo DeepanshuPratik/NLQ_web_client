@@ -105,7 +105,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({
         }
       } else if (bypassGoogleAuth) {
         // Auto-login with mock user for development
-        const mockResult = await apiService.loginWithGoogle('mock-token');
+        const mockResult = await apiService.loginWithGoogle('john.doe@acme.com');
         localStorage.setItem('nlq_token', mockResult.token);
         apiService.setToken(mockResult.token);
         dispatch({ 
@@ -121,6 +121,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({
     };
 
     initAuth();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [useMockEndpoints, bypassGoogleAuth]);
 
   const login = async (token: string, user: User) => {
