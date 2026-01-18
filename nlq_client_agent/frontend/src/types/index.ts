@@ -68,6 +68,82 @@ export interface QueryRequest {
   modelSelected: string;
 }
 
+export interface Provider {
+  id: string;
+  name: string;
+  displayName: string;
+  description?: string;
+  models: Model[];
+}
+
+export interface Model {
+  id: string;
+  name: string;
+  displayName: string;
+  description?: string;
+  capabilities?: string[];
+  contextWindow?: number;
+  pricing?: {
+    input: number;
+    output: number;
+  };
+}
+
+export interface ModelAvailability {
+  providers: Provider[];
+  userPreferences: {
+    lastProviderId?: string;
+    lastModelId?: string;
+  };
+}
+
+export interface QueryLanguage {
+  id: string;
+  name: string;
+  mode: 'sql' | 'graphql' | 'mongodb';
+  dialect?: string;
+  icon?: string;
+  description?: string;
+}
+
+export interface ValidationError {
+  line: number;
+  column: number;
+  message: string;
+  severity: 'error' | 'warning';
+}
+
+export interface QuerySuggestion {
+  type: 'table' | 'column' | 'function' | 'keyword';
+  text: string;
+  description?: string;
+  insertText?: string;
+}
+
+export interface UserPreferences {
+  modelPreferences: {
+    providerId?: string;
+    modelId?: string;
+  };
+  developerModePreferences: {
+    languageId?: string;
+    autoValidate: boolean;
+    showSuggestions: boolean;
+    splitPanelPosition: number; // 0-100, percentage for left panel
+  };
+}
+
+export interface DeveloperModeState {
+  isEnabled: boolean;
+  selectedLanguage: QueryLanguage;
+  queryText: string;
+  validationErrors: ValidationError[];
+  suggestions: QuerySuggestion[];
+  isAutoValidating: boolean;
+  showSuggestions: boolean;
+  splitPanelPosition: number;
+}
+
 export interface QueryResponse {
   status: 'success' | 'error';
   query?: string;

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { GoogleOAuthProvider } from '@react-oauth/google';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
+import { DeveloperModeProvider } from './contexts/DeveloperModeContext';
 import { ConfigProvider } from './contexts/ConfigContext';
 import Login from './components/Login';
 import Dashboard from './components/Dashboard';
@@ -57,7 +58,9 @@ const AppContent: React.FC<{ config: any }> = ({ config }) => {
   if (!isAuthenticated) {
     const loginContent = (
       <ConfigProvider>
-        <Login onLoginSuccess={handleLoginSuccess} />
+        <DeveloperModeProvider useMockEndpoints={config.useMockEndpoints}>
+          <Login onLoginSuccess={handleLoginSuccess} />
+        </DeveloperModeProvider>
       </ConfigProvider>
     );
 
@@ -85,10 +88,12 @@ const AppContent: React.FC<{ config: any }> = ({ config }) => {
 
   const dashboardContent = (
     <ConfigProvider>
-      <Dashboard 
-        organization={userProfile.organization} 
-        permissions={userProfile.permissions} 
-      />
+      <DeveloperModeProvider useMockEndpoints={config.useMockEndpoints}>
+        <Dashboard 
+          organization={userProfile.organization} 
+          permissions={userProfile.permissions} 
+        />
+      </DeveloperModeProvider>
     </ConfigProvider>
   );
 
