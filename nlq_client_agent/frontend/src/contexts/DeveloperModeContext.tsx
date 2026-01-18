@@ -12,6 +12,7 @@ interface DeveloperModeContextType {
   setAutoValidating: (enabled: boolean) => void;
   setShowSuggestions: (enabled: boolean) => void;
   setSplitPanelPosition: (position: number) => void;
+  setActiveTab: (tab: 'results' | 'validation' | 'explanation') => void;
   clearValidationErrors: () => void;
 }
 
@@ -25,6 +26,7 @@ type DeveloperModeAction =
   | { type: 'SET_SHOW_SUGGESTIONS'; payload: boolean }
   | { type: 'SET_SPLIT_PANEL_POSITION'; payload: number }
   | { type: 'CLEAR_VALIDATION_ERRORS' }
+  | { type: 'SET_ACTIVE_TAB'; payload: 'results' | 'validation' | 'explanation' }
   | { type: 'LOAD_PREFERENCES'; payload: Partial<DeveloperModeState> };
 
 const defaultLanguages: QueryLanguage[] = [
@@ -60,7 +62,8 @@ const initialState: DeveloperModeState = {
   suggestions: [],
   isAutoValidating: true,
   showSuggestions: true,
-  splitPanelPosition: 50
+  splitPanelPosition: 50,
+  activeTab: 'results'
 };
 
 const developerModeReducer = (state: DeveloperModeState, action: DeveloperModeAction): DeveloperModeState => {
@@ -91,6 +94,9 @@ const developerModeReducer = (state: DeveloperModeState, action: DeveloperModeAc
     
     case 'CLEAR_VALIDATION_ERRORS':
       return { ...state, validationErrors: [] };
+    
+    case 'SET_ACTIVE_TAB':
+      return { ...state, activeTab: action.payload };
     
     case 'LOAD_PREFERENCES':
       return { ...state, ...action.payload };
@@ -220,6 +226,10 @@ export const DeveloperModeProvider: React.FC<DeveloperModeProviderProps> = ({
     dispatch({ type: 'CLEAR_VALIDATION_ERRORS' });
   };
 
+  const setActiveTab = (tab: 'results' | 'validation' | 'explanation') => {
+    dispatch({ type: 'SET_ACTIVE_TAB', payload: tab });
+  };
+
   const savePreferences = async (updates: Partial<any>) => {
     try {
       await apiService.saveDeveloperModePreferences(updates);
@@ -281,6 +291,7 @@ export const DeveloperModeProvider: React.FC<DeveloperModeProviderProps> = ({
     setAutoValidating,
     setShowSuggestions,
     setSplitPanelPosition,
+    setActiveTab,
     clearValidationErrors
   };
 

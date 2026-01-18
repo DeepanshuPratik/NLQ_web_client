@@ -142,6 +142,7 @@ export interface DeveloperModeState {
   isAutoValidating: boolean;
   showSuggestions: boolean;
   splitPanelPosition: number;
+  activeTab: 'results' | 'validation' | 'explanation';
 }
 
 export interface QueryResponse {

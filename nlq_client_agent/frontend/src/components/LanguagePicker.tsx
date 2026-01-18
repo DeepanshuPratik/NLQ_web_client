@@ -97,9 +97,12 @@ const LanguagePicker: React.FC<LanguagePickerProps> = ({
                 ? 'border-blue-500 text-blue-600'
                 : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
               }
-              ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}
+              ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'
+            }
             `}
             aria-current={selectedLanguage.id === language.id ? 'page' : undefined}
+            aria-label={`Switch to ${language.name} query language`}
+            title={`Switch to ${language.name}: ${language.description}`}
           >
             <span className="mr-2 text-lg">{language.icon}</span>
             {language.name}
@@ -118,6 +121,12 @@ const LanguagePicker: React.FC<LanguagePickerProps> = ({
               <p className="text-sm text-blue-700">
                 {selectedLanguage.description}
               </p>
+              <div className="mt-2 text-xs text-blue-600">
+                <strong>Features:</strong> 
+                {selectedLanguage.mode === 'sql' && ' SQL syntax highlighting, auto-completion, validation'}
+                {selectedLanguage.mode === 'graphql' && ' GraphQL query building, schema validation'}
+                {selectedLanguage.mode === 'mongodb' && ' MongoDB document queries, JSON validation'}
+              </div>
             </div>
           </div>
         </div>
