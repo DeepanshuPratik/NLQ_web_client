@@ -233,7 +233,7 @@ const DeveloperQueryEditor: React.FC<DeveloperQueryEditorProps> = ({
               onSelect={handleCursorPositionChange}
               onKeyDown={handleKeyDown}
               placeholder={`Write your ${state.selectedLanguage.name} query here...`}
-              className="absolute inset-0 w-full h-full resize-none border-none outline-none p-6 font-mono text-sm bg-gray-900 text-gray-100"
+              className="absolute inset-0 w-full h-full resize-none border-none outline-none p-6 pl-20 pb-20 font-mono text-sm bg-gray-900 text-gray-100"
               spellCheck={false}
               style={{
                 fontFamily: 'Monaco, Menlo, "Ubuntu Mono", monospace',
@@ -243,7 +243,7 @@ const DeveloperQueryEditor: React.FC<DeveloperQueryEditorProps> = ({
             />
 
             {/* Line Numbers */}
-            <div className="absolute left-0 top-0 bottom-0 w-16 bg-gray-800 text-gray-500 text-right pr-2 pt-6 select-none">
+            <div className="absolute left-0 top-0 bottom-12 w-16 bg-gray-800 text-gray-500 text-right pr-2 pt-6 select-none">
               {state.queryText.split('\n').map((_, index) => (
                 <div key={index} className="text-xs leading-6">
                   {index + 1}
@@ -508,12 +508,13 @@ const DeveloperQueryEditor: React.FC<DeveloperQueryEditorProps> = ({
             {state.activeTab === 'explanation' && (
               <div className="p-6">
                 <h3 className="text-lg font-medium text-gray-900 mb-4">Query Help & Documentation</h3>
-                <QueryHelp selectedLanguage={state.selectedLanguage.name} />
+                <QueryHelp selectedLanguage={state.selectedLanguage.mode} />
               </div>
             )}
 
             {/* Validation Status Overlay */}
-            {state.validationErrors.length > 0 && state.activeTab !== 'validation' && (
+            {state.validationErrors.some(e => e.severity === 'error') &&
+ state.activeTab !== 'validation' && (
               <div className="absolute bottom-4 right-4 bg-white rounded-lg shadow-lg border border-gray-200 p-3 max-w-xs">
                 <div className="flex items-center space-x-2">
                   <ExclamationCircleIcon className="h-4 w-4 text-red-500" />
